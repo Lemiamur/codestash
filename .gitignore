@@ -1,3 +1,7 @@
 .remomixignore
 repomix.config.json
 repomix-output.*
+task.md
+codestash
+system_promt.md
+.env
