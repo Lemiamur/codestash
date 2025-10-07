@@ -7,35 +7,35 @@ import (
 )
 
 type User struct {
-	ID        uint           `gorm:"primarykey"`
-	Username  string         `gorm:"uniqueIndex;not null"`
-	Email     string         `gorm:"uniqueIndex;not null"`
-	Password  string         `gorm:"not null"`
-	Role      string         `gorm:"not null;default:'user'"`
+	ID        uint           `gorm:"primarykey" json:"id"`
+	Username  string         `gorm:"uniqueIndex;not null" json:"username"`
+	Email     string         `gorm:"uniqueIndex;not null" json:"email"`
+	Password  string         `gorm:"not null" json:"-"`
+	Role      string         `gorm:"not null;default:'user'" json:"role"`
 	CreatedAt time.Time      `json:"-"`
 	UpdatedAt time.Time      `json:"-"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 type Snippet struct {
-	ID          uint   `gorm:"primarykey"`
-	Title       string `gorm:"not null"`
-	Description string
-	Code        string `gorm:"not null"`
-	Language    string `gorm:"not null"`
-	IsPublic    bool   `gorm:"default:true"`
-	UserID      uint
-	User        User
-	Tags        []Tag `gorm:"many2many:snippet_tags;"`
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          uint      `gorm:"primarykey" json:"id"`
+	Title       string    `gorm:"not null" json:"title"`
+	Description string    `json:"description"`
+	Code        string    `gorm:"not null" json:"code"`
+	Language    string    `gorm:"not null" json:"language"`
+	IsPublic    bool      `gorm:"default:true" json:"isPublic"`
+	UserID      uint      `json:"userId"`
+	User        User      `json:"user"`
+	Tags        []Tag     `gorm:"many2many:snippet_tags;" json:"tags"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type Tag struct {
-	ID        uint   `gorm:"primarykey"`
-	TagName   string `gorm:"uniqueIndex;not null"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID        uint      `gorm:"primarykey" json:"id"`
+	TagName   string    `gorm:"uniqueIndex;not null" json:"tagName"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
 }
 
 type SnippetTag struct {

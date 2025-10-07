@@ -57,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const router = async () => {
+        // Определяем маршруты в порядке от наиболее специфичных к наиболее общим
         const userRoutes = [
             { path: "/dashboard", view: DashboardPage },
             { path: "/snippet/new", view: SnippetFormPage },
@@ -66,21 +67,30 @@ document.addEventListener("DOMContentLoaded", () => {
         const supportRoutes = [ { path: "/support", view: SupportPage } ];
         const ownerRoutes = [ { path: "/owner", view: OwnerPage } ];
 
-        let availableRoutes = [
+        // Публичные маршруты, особенно с параметрами, должны идти последними
+        const publicRoutes = [
             { path: "/", view: HomePage },
             { path: "/login", view: LoginPage },
             { path: "/register", view: RegisterPage },
-            { path: "/snippet/:id", view: SnippetDetailPage },
+            { path: "/snippet/:id", view: SnippetDetailPage }, // Самый общий маршрут, проверяется в последнюю очередь
         ];
 
+        let availableRoutes = [];
+
+        // Сначала добавляем маршруты для аутентифицированных пользователей
         if (state.token) {
             availableRoutes.push(...userRoutes);
-            if (state.user?.role === 'admin') availableRoutes.push(...adminRoutes);
-            if (state.user?.role === 'support_engineer') availableRoutes.push(...supportRoutes);
             if (state.user?.role === 'owner') {
                 availableRoutes.push(...adminRoutes, ...supportRoutes, ...ownerRoutes);
+            } else if (state.user?.role === 'admin') {
+                availableRoutes.push(...adminRoutes);
+            } else if (state.user?.role === 'support_engineer') {
+                availableRoutes.push(...supportRoutes);
             }
         }
+        
+        // В конце добавляем публичные маршруты
+        availableRoutes.push(...publicRoutes);
         
         const potentialMatches = availableRoutes.map(route => ({
             route: route,
@@ -90,7 +100,8 @@ document.addEventListener("DOMContentLoaded", () => {
         let match = potentialMatches.find(potentialMatch => potentialMatch.result !== null);
 
         if (!match) {
-            match = { route: availableRoutes[0], result: [location.pathname] };
+            // Четко определенный fallback для несуществующих страниц
+            match = { route: { path: "/", view: HomePage }, result: [location.pathname] };
             navigateTo("/");
         }
 
@@ -213,15 +224,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             grid.innerHTML = snippets.map(s => {
-                const tagsHTML = s.Tags && s.Tags.length > 0
-                    ? `<div class="card-tags">${s.Tags.map(t => `<span class="tag">${t.TagName}</span>`).join('')}</div>`
+                const tagsHTML = s.tags && s.tags.length > 0
+                    ? `<div class="card-tags">${s.tags.map(t => `<span class="tag">${t.tagName}</span>`).join('')}</div>`
                     : '';
                 return `
-                <a href="/snippet/${s.ID}" class="snippet-card" data-link>
-                    <div class="card-header"><h3>${s.Title}</h3><span class="card-lang">${s.Language}</span></div>
-                    <p class="card-description">${s.Description || 'Нет описания'}</p>
+                <a href="/snippet/${s.id}" class="snippet-card" data-link>
+                    <div class="card-header"><h3>${s.title}</h3><span class="card-lang">${s.language}</span></div>
+                    <p class="card-description">${s.description || 'Нет описания'}</p>
                     ${tagsHTML}
-                    <div class="card-footer"><span>Автор: ${s.User?.Username || 'Неизвестен'}</span></div>
+                    <div class="card-footer"><span>Автор: ${s.user?.username || 'Неизвестен'}</span></div>
                 </a>`
             }).join('');
         }
@@ -236,32 +247,32 @@ document.addEventListener("DOMContentLoaded", () => {
             this.showLoading('#snippet-detail');
             try {
                 const snippet = await api.get(`/snippets/${this.params.id}`);
-                this.setTitle(snippet.Title);
+                this.setTitle(snippet.title);
 
                 let actionButtons = '';
                 if (state.token) {
                     actionButtons += `<button id="add-to-collection-btn" class="btn btn-accent" style="width: auto; margin-top: 1.5rem;">В избранное</button>`;
                 }
-                if (state.user && (state.user.username === snippet.User.Username || ['admin', 'owner'].includes(state.user.role))) {
-                     actionButtons += `<a href="/snippet/edit/${snippet.ID}" class="btn" style="width: auto; margin-top: 1.5rem; margin-left: 1rem;" data-link>Редактировать</a>`;
+                if (state.user && (state.user.username === snippet.user.username || ['admin', 'owner'].includes(state.user.role))) {
+                     actionButtons += `<a href="/snippet/edit/${snippet.id}" class="btn" style="width: auto; margin-top: 1.5rem; margin-left: 1rem;" data-link>Редактировать</a>`;
                 }
 
-                const tagsHTML = snippet.Tags && snippet.Tags.length > 0
-                    ? `<div class="snippet-tags">${snippet.Tags.map(t => `<span class="tag">${t.TagName}</span>`).join('')}</div>`
+                const tagsHTML = snippet.tags && snippet.tags.length > 0
+                    ? `<div class="snippet-tags">${snippet.tags.map(t => `<span class="tag">${t.tagName}</span>`).join('')}</div>`
                     : '';
 
                 document.getElementById('snippet-detail').innerHTML = `
                     <div class="snippet-detail-container">
                         <a href="/" class="btn-back" data-link>&larr; Назад к списку</a>
                         <header class="snippet-header">
-                            <h1>${snippet.Title}</h1>
-                            <div class="snippet-meta"><span>Язык: ${snippet.Language}</span><span>Автор: ${snippet.User.Username}</span></div>
+                            <h1>${snippet.title}</h1>
+                            <div class="snippet-meta"><span>Язык: ${snippet.language}</span><span>Автор: ${snippet.user.username}</span></div>
                         </header>
                         ${tagsHTML}
-                        <p class="snippet-description">${snippet.Description || 'Нет описания.'}</p>
+                        <p class="snippet-description">${snippet.description || 'Нет описания.'}</p>
                         <div class="code-container">
                             <button class="copy-btn">Копировать</button>
-                            <pre><code class="language-${snippet.Language.toLowerCase()}">${escapeHtml(snippet.Code)}</code></pre>
+                            <pre><code class="language-${snippet.language.toLowerCase()}">${escapeHtml(snippet.code)}</code></pre>
                         </div>
                         <div class="action-buttons">${actionButtons}</div>
                     </div>`;
@@ -269,7 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 Prism.highlightAll();
 
                 document.querySelector('.copy-btn').addEventListener('click', e => {
-                    navigator.clipboard.writeText(snippet.Code);
+                    navigator.clipboard.writeText(snippet.code);
                     e.target.textContent = 'Скопировано!';
                     setTimeout(() => e.target.textContent = 'Копировать', 2000);
                 });
@@ -342,8 +353,8 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             listEl.innerHTML = snippets.map(s => `
                 <div class="user-snippet-item">
-                    <a href="/snippet/${s.ID}" class="user-snippet-info" data-link>${s.Title}<span>${s.Language}</span></a>
-                    <button class="delete-btn" data-id="${s.ID}" data-type="${isOwn ? 'snippet' : 'collection'}">Удалить</button>
+                    <a href="/snippet/${s.id}" class="user-snippet-info" data-link>${s.title}<span>${s.language}</span></a>
+                    <button class="delete-btn" data-id="${s.id}" data-type="${isOwn ? 'snippet' : 'collection'}">Удалить</button>
                 </div>`).join('');
             
             listEl.querySelectorAll('.delete-btn').forEach(btn => {
@@ -398,12 +409,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (this.isEditMode) {
                 try {
                     const snippet = await api.get(`/snippets/${this.params.id}`);
-                    form.title.value = snippet.Title;
-                    form.language.value = snippet.Language;
-                    form.description.value = snippet.Description;
-                    form.code.value = snippet.Code;
-                    form.isPublic.checked = snippet.IsPublic;
-                    form.tags.value = (snippet.Tags || []).map(t => t.TagName).join(', ');
+                    form.title.value = snippet.title;
+                    form.language.value = snippet.language;
+                    form.description.value = snippet.description;
+                    form.code.value = snippet.code;
+                    form.isPublic.checked = snippet.isPublic;
+                    form.tags.value = (snippet.tags || []).map(t => t.tagName).join(', ');
                 } catch(error) {
                     this.showMessage('#form-message', 'Не удалось загрузить данные сниппета.');
                 }
@@ -427,7 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     } else {
                         result = await api.post('/snippets', payload);
                     }
-                    navigateTo(`/snippet/${result.ID}`);
+                    navigateTo(`/snippet/${result.id}`);
                 } catch (error) {
                    this.showMessage('#form-message', `Ошибка: ${error.message}`);
                 }
@@ -458,9 +469,9 @@ document.addEventListener("DOMContentLoaded", () => {
                                     <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th>Действие</th></tr></thead>
                                     <tbody>${users.map(u => `
                                         <tr>
-                                            <td>${u.ID}</td><td>${u.Username}</td><td>${u.Email}</td><td>${u.Role}</td>
+                                            <td>${u.id}</td><td>${u.username}</td><td>${u.email}</td><td>${u.role}</td>
                                             <td>
-                                                ${u.Role !== 'owner' ? `<button class="delete-btn user-delete" data-id="${u.ID}">Удалить</button>` : '<span>-</span>'}
+                                                ${u.role !== 'owner' ? `<button class="delete-btn user-delete" data-id="${u.id}">Удалить</button>` : '<span>-</span>'}
                                             </td>
                                         </tr>`).join('')}
                                     </tbody>
@@ -474,10 +485,10 @@ document.addEventListener("DOMContentLoaded", () => {
                                     <thead><tr><th>ID</th><th>Название</th><th>Автор</th><th>Действие</th></tr></thead>
                                     <tbody>${snippets.map(s => `
                                         <tr>
-                                            <td>${s.ID}</td>
-                                            <td><a href="/snippet/${s.ID}" data-link>${s.Title}</a></td>
-                                            <td>${s.User?.Username || 'N/A'}</td>
-                                            <td><button class="delete-btn snippet-delete" data-id="${s.ID}">Удалить</button></td>
+                                            <td>${s.id}</td>
+                                            <td><a href="/snippet/${s.id}" data-link>${s.title}</a></td>
+                                            <td>${s.user?.username || 'N/A'}</td>
+                                            <td><button class="delete-btn snippet-delete" data-id="${s.id}">Удалить</button></td>
                                         </tr>`).join('')}
                                     </tbody>
                                 </table>

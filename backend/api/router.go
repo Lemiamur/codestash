@@ -18,7 +18,7 @@ func NewRouter(h *Handlers) *gin.Engine {
 			auth.POST("/login", h.Login)
 		}
 		api.GET("/snippets", h.GetPublicSnippets)
-		api.GET("/snippets/search", h.SearchSnippets) // Новый роут для поиска
+		api.GET("/snippets/search", h.SearchSnippets)
 		api.GET("/snippets/:id", h.GetSnippetByID)
 		api.GET("/tags", h.GetTags)
 
@@ -38,7 +38,7 @@ func NewRouter(h *Handlers) *gin.Engine {
 			snippets := authed.Group("/snippets")
 			{
 				snippets.POST("", h.CreateSnippet)
-				snippets.PUT("/:id", h.UpdateSnippet) // Новый роут для редактирования
+				snippets.PUT("/:id", h.UpdateSnippet)
 				snippets.DELETE("/:id", h.DeleteSnippet)
 			}
 
@@ -59,7 +59,6 @@ func NewRouter(h *Handlers) *gin.Engine {
 				admin.GET("/users", h.GetAllUsers)
 				admin.DELETE("/users/:id", h.AdminDeleteUser)
 				admin.GET("/snippets", h.GetAllSnippetsForAdmin)
-				// Редактирование и удаление любого сниппета уже покрыто PUT/DELETE /api/snippets/:id с проверкой роли в хендлере
 			}
 
 			// Инженер тех. поддержки
@@ -76,7 +75,7 @@ func NewRouter(h *Handlers) *gin.Engine {
 			owner.Use(RoleMiddleware("owner"))
 			{
 				owner.GET("/analytics", h.GetOwnerAnalytics)
-				owner.PUT("/users/:id", h.OwnerUpdateUser) // Управление ролями
+				owner.PUT("/users/:id", h.OwnerUpdateUser)
 			}
 		}
 	}
