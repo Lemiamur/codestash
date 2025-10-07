@@ -3,3 +3,8 @@
 # *.log
 # tmp/
 go.sum
+node_modules/
+docs/
+task.md
+.specify/
+system_promt.md

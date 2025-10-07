@@ -1,71 +1,39 @@
-# Makefile for CodeStash project
+# Makefile for CodeStash
 
-# Go parameters
-GOCMD=go
-GOBUILD=$(GOCMD) build
-GOCLEAN=$(GOCMD) clean
-GOTEST=$(GOCMD) test
-GOGET=$(GOCMD) get
-GOVET=$(GOCMD) vet
-GOFMT=$(GOCMD) fmt
-
-# Binary name
-BINARY_NAME=codestash
-BINARY_UNIX=$(BINARY_NAME)_unix
-
-# Build
+# Build the application
 build:
-	$(GOBUILD) -o $(BINARY_NAME) -v cmd/main.go
+	cd backend && go build -o ../codestash ./cmd/main.go
 
-# Clean
-clean:
-	$(GOCLEAN)
-	rm -f $(BINARY_NAME)
-	rm -f $(BINARY_UNIX)
+# Run the application
+run: build
+	./codestash
 
-# Run
-run:
-	$(GOBUILD) -o $(BINARY_NAME) -v cmd/main.go
-	./$(BINARY_NAME)
-
-# Test
+# Run tests
 test:
-	$(GOTEST) -v ./...
+	cd backend && go test ./...
 
-# Test with coverage
-test-cover:
-	$(GOTEST) -v -coverprofile=coverage.out ./...
-	$(GOCMD) tool cover -html=coverage.out
+# Run docker-compose
+docker-up:
+	docker-compose up --build
 
-# Vet
-vet:
-	$(GOVET) ./...
+# Run docker-compose in detached mode
+docker-up-detached:
+	docker-compose up --build -d
 
-# Format
-fmt:
-	$(GOFMT) ./...
+# Stop docker-compose
+docker-down:
+	docker-compose down
+
+# Clean build artifacts
+clean:
+	rm -f codestash
 
 # Install dependencies
 deps:
-	$(GOGET) -v ./...
+	cd backend && go mod tidy
 
-# Install test dependencies
-test-deps:
-	$(GOGET) -v github.com/stretchr/testify/assert
-	$(GOGET) -v github.com/stretchr/testify/mock
+# Generate documentation
+docs:
+	cd backend && godoc -http=:6060
 
-# Help
-help:
-	@echo "Usage: make [target]"
-	@echo
-	@echo "Targets:"
-	@echo "  build       Build the binary"
-	@echo "  clean       Clean the binary"
-	@echo "  run         Run the application"
-	@echo "  test        Run tests"
-	@echo "  test-cover  Run tests with coverage"
-	@echo "  vet         Run go vet"
-	@echo "  fmt         Format source code"
-	@echo "  deps        Install dependencies"
-	@echo "  test-deps   Install test dependencies"
-	@echo "  help        Show this help"
+.PHONY: build run test docker-up docker-up-detached docker-down clean deps docs

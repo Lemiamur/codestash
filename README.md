@@ -1,212 +1,69 @@
-# CodeStash
+# CodeStash (Переосмысление)
 
-CodeStash - это полнофункциональный backend-сервис для управления код-сниппетами с поддержкой регистрации и аутентификации пользователей, тегов, избранного и поиска.
+CodeStash — это веб-сервис для создания коллекций фрагментов кода (сниппетов). Проект был полностью переписан с акцентом на простоту, читаемость и соответствие современным практикам разработки на Go.
 
-## Возможности
+## Основные возможности
 
-- Регистрация и аутентификация пользователей (JWT)
-- Создание, чтение, обновление и удаление код-сниппетов
-- Тегирование сниппетов
-- Добавление сниппетов в избранное
-- Поиск сниппетов по содержимому
-- RESTful API
+- **Аутентификация:** Регистрация и вход для пользователей с различными ролями.
+- **Каталог сниппетов:** Просмотр общедоступных сниппетов на главной странице.
+- **Личные кабинеты:** Уникальные интерфейсы и возможности для каждой роли:
+    - **Пользователь (Разработчик):** Создание сниппетов, формирование "коллекций" (аналог корзины), просмотр своей истории, управление профилем.
+    - **Администратор:** Управление пользователями и контентом.
+    - **Владелец:** Просмотр статистики по сайту.
+- **Коллекции:** Пользователи могут добавлять понравившиеся сниппеты в личные коллекции для последующего использования.
 
 ## Технологии
 
-- Go (Golang)
-- Gin Web Framework
-- PostgreSQL
-- GORM ORM
-- JWT для аутентификации
-- bcrypt для хеширования паролей
+- **Бэкенд:** Go, Gin (веб-фреймворк), GORM (ORM)
+- **База данных:** PostgreSQL
+- **Фронтенд:** HTML, CSS, Vanilla JavaScript (без фреймворков для максимальной простоты)
 
-## Установка
+## Запуск проекта
 
-1. Убедитесь, что у вас установлен Go 1.21 или выше
-2. Клонируйте репозозиторий:
-   ```
-   git clone <repository-url>
-   cd codestash
-   ```
-3. Установите зависимости:
-   ```
-   go mod tidy
-   ```
-4. Создайте базу данных PostgreSQL
-5. Настройте файл `.env` с параметрами подключения к базе данных и другими конфигурациями. Необходимо указать:
-   - `DB_HOST` - хост базы данных
-   - `DB_PORT` - порт базы данных
-   - `DB_USER` - пользователь базы данных
-   - `DB_PASSWORD` - пароль пользователя базы данных
-   - `DB_NAME` - название базы данных
-   - `JWT_SECRET` - секретный ключ для JWT (должен быть сложным и уникальным)
-   - `PORT` - порт сервера (по умолчанию 8080)
-   - `ALLOWED_ORIGINS` - разрешенные CORS origins (оставьте пустым для разрешения всех origins)
+### 1. С помощью Docker (Рекомендуемый способ)
 
-## Запуск
+Для запуска не требуется ничего, кроме установленного Docker и Docker Compose.
 
-### Локальный запуск
+1.  **Создайте файл `.env`** в корневой директории проекта и скопируйте в него содержимое `.env.example`. При необходимости измените значения.
 
-```
-go run cmd/main.go
-```
+    ```bash
+    # .env
+    DB_HOST=db
+    DB_PORT=5432
+    DB_USER=user
+    DB_PASSWORD=password
+    DB_NAME=codestash
+    JWT_SECRET=your_super_secret_key_for_jwt
+    SERVER_PORT=8080
+    ```
 
-Сервер будет запущен на порту, указанном в файле `.env` (по умолчанию 8080).
+2.  **Запустите проект:**
 
-### Запуск с помощью Docker
+    ```bash
+    docker-compose up --build
+    ```
 
-```
-docker-compose up
-```
+3.  Откройте в браузере `http://localhost:8080`.
 
-Это запустит приложение и базу данных PostgreSQL в контейнерах Docker.
+### 2. Локальный запуск (Без Docker)
 
-### Запуск в режиме разработки с Docker
+1.  **Установите Go** (версия 1.21+).
+2.  **Установите и запустите PostgreSQL.**
+3.  **Создайте базу данных** и пользователя в PostgreSQL.
+4.  **Создайте и настройте файл `.env`**, указав в нем данные для подключения к вашей локальной базе данных.
+5.  **Перейдите в директорию `backend`** и запустите приложение:
 
-```
-docker-compose up --build
-```
+    ```bash
+    cd backend
+    go run ./cmd/main.go
+    ```
 
-## Docker
+6. Откройте в браезере `http://localhost:8080`.
 
-The application can be run using Docker containers. The following files are provided:
+## Роли пользователей
 
-- `Dockerfile` - For building the application image
-- `docker-compose.yml` - For running the application with PostgreSQL database
-- `.dockerignore` - For excluding unnecessary files from the Docker build
+-   **Пользователь:** Основная роль. Может создавать сниппеты, добавлять чужие публичные сниппеты в свои коллекции.
+-   **Администратор:** Может удалять любых пользователей и любые сниппеты.
+-   **Владелец:** Имеет доступ к панели со статистике сайта.
 
-### Building the Docker image
-
-```
-docker build -t codestash .
-```
-
-### Running with Docker Compose
-
-```
-docker-compose up
-```
-
-This will start both the application and the PostgreSQL database.
-
-## Тестирование
-
-### Backend тестирование
-
-```
-make test
-```
-
-или
-
-```
-go test -v ./...
-```
-
-### Frontend тестирование
-
-```
-npm test
-```
-
-### Запуск всех тестов
-
-На Windows:
-```
-test-all.bat
-```
-
-На Unix/Linux/macOS:
-```
-./test-all.sh
-```
-
-## API Documentation
-
-API documentation is available in Swagger format:
-- [Swagger JSON](docs/swagger.json)
-- [Swagger UI](docs/swagger.yaml) (coming soon)
-
-## API Endpoints
-
-### Публичные endpoints
-
-- `POST /api/v1/register` - Регистрация нового пользователя
-- `POST /api/v1/login` - Вход пользователя
-
-### Защищенные endpoints
-
-#### Пользователи
-- `GET /api/v1/profile` - Получение профиля пользователя
-- `PUT /api/v1/profile` - Обновление профиля пользователя
-
-#### Сниппеты
-- `POST /api/v1/snippets` - Создание нового сниппета
-- `GET /api/v1/snippets` - Получение всех сниппетов
-- `GET /api/v1/snippets/:id` - Получение сниппета по ID
-- `PUT /api/v1/snippets/:id` - Обновление сниппета
-- `DELETE /api/v1/snippets/:id` - Удаление сниппета
-- `GET /api/v1/search?q=query` - Поиск сниппетов
-
-#### Теги
-- `POST /api/v1/tags` - Создание нового тега
-- `GET /api/v1/tags` - Получение всех тегов
-- `GET /api/v1/tags/:id` - Получение тега по ID
-- `GET /api/v1/tags/name/:name` - Получение тега по имени
-- `PUT /api/v1/tags/:id` - Обновление тега
-- `DELETE /api/v1/tags/:id` - Удаление тега
-
-#### Избранное
-- `POST /api/v1/favorites/:snippet_id` - Добавление сниппета в избранное
-- `DELETE /api/v1/favorites/:snippet_id` - Удаление сниппета из избранного
-- `GET /api/v1/favorites` - Получение избранных сниппетов пользователя
-- `GET /api/v1/favorites/:snippet_id` - Проверка, находится ли сниппет в избранном
-
-## Структура проекта
-
-```
-codestash/
-├── cmd/
-│   └── main.go          # Точка входа в приложение
-├── configs/
-│   └── config.go        # Конфигурация приложения
-├── internal/
-│   ├── app/
-│   │   └── database.go  # Инициализация базы данных
-│   ├── handlers/
-│   │   ├── user_handlers.go
-│   │   ├── snippet_handlers.go
-│   │   ├── tag_handlers.go
-│   │   └── favorite_handlers.go
-│   ├── middleware/
-│   │   └── auth.go      # Middleware для аутентификации
-│   ├── models/
-│   │   ├── user.go
-│   │   ├── snippet.go
-│   │   ├── tag.go
-│   │   ├── snippet_tag.go
-│   │   └── user_favorite.go
-│   ├── repository/
-│   │   ├── user_repository.go
-│   │   ├── snippet_repository.go
-│   │   ├── tag_repository.go
-│   │   └── favorite_repository.go
-│   ├── service/
-│   │   ├── user_service.go
-│   │   ├── snippet_service.go
-│   │   ├── tag_service.go
-│   │   └── favorite_service.go
-│   └── utils/
-│       ├── logger.go    # Инициализация логгера
-│       ├── password.go  # Хеширование паролей
-│       └── jwt.go       # Работа с JWT
-├── migrations/          # Миграции базы данных
-├── docs/                # Документация
-├── .env                 # Конфигурационный файл
-├── go.mod               # Зависимости Go
-└── README.md            # Этот файл
-```
-
-## Лицензия
-
-MIT
+По умолчанию первый зарегистрированный пользователь получает роль `owner`. Второй — `admin`. Все последующие — `user`.

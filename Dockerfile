@@ -1,38 +1,24 @@
-# Build stage
-FROM golang:1.21-alpine AS builder
+FROM golang:1.24-alpine AS builder
 
-# Set working directory
+RUN apk add --no-cache git
+
 WORKDIR /app
 
-# Copy go mod and sum files
 COPY go.mod go.sum ./
-
-# Download all dependencies
 RUN go mod download
 
-# Copy source code
 COPY . .
 
-# Build the binary
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o codestash cmd/main.go
+WORKDIR /app/backend
+RUN CGO_ENABLED=0 GOOS=linux go build -o /app/main ./cmd/main.go
 
-# Final stage
 FROM alpine:latest
 
-# Install ca-certificates for HTTPS requests
-RUN apk --no-cache add ca-certificates
+WORKDIR /app
 
-# Set working directory
-WORKDIR /root/
+COPY --from=builder /app/main .
+COPY web ./web
 
-# Copy binary from builder stage
-COPY --from=builder /app/codestash .
-
-# Copy config files
-COPY .env .env
-
-# Expose port
 EXPOSE 8080
 
-# Run the binary
-CMD ["./codestash"]
+CMD ["./main"]  
